@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ilha das Estrelas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b3b;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
+main{width:min(960px,100%);padding:16px}h1{text-align:center;margin:4px 0 12px;color:#ffe68a}
+#hud{display:flex;justify-content:space-between;gap:8px;margin:8px 0;font-weight:700}
+canvas{display:block;width:100%;background:#7bd5ef;border:4px solid #fff;border-radius:14px;image-rendering:pixelated}
+#help{text-align:center;color:#dce8ff;font-size:14px;margin:10px}
+#touch{display:flex;justify-content:space-between;margin-top:8px;gap:12px}button{border:0;border-radius:12px;padding:14px 20px;font-size:20px;font-weight:bold;background:#ffe68a;color:#18234b;touch-action:none}
+</style></head>
+<body><main><h1>⭐ Ilha das Estrelas ⭐</h1>
+<div id="hud"><span id="stars">Estrelas: 0/8</span><span id="lives">Vidas: 3</span><span id="status">Encontre o portal!</span></div>
+<canvas id="game" width="800" height="450"></canvas>
+<div id="help">Mover: ← → ou A/D · Pular: Espaço / ↑ · Pegue 8 estrelas e alcance o portal!</div>
+<div id="touch"><button id="left">◀</button><button id="jump">PULAR</button><button id="right">▶</button></div>
+</main>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d');
+const hud=(id,t)=>document.getElementById(id).textContent=t;
+let keys={},stars=0,lives=3,won=false,dead=false,cam=0;
+const world=2400,ground=390;
+let p={x:55,y:300,w:28,h:38,vx:0,vy:0,on:false};
+let platforms=[{x:0,y:ground,w:world,h:60},{x:250,y:320,w:120,h:16},{x:470,y:275,w:130,h:16},{x:720,y:330,w:140,h:16},{x:970,y:285,w:150,h:16},{x:1230,y:325,w:130,h:16},{x:1480,y:270,w:150,h:16},{x:1760,y:320,w:150,h:16},{x:2020,y:280,w:140,h:16}];
+let gems=[280,520,780,1030,1280,1530,1810,2070].map((a,i)=>({x:a,y:[285,240,295,250,290,235,285,245][i],got:false}));
+let foes=[{x:600,y:ground-26,v:1.2,min:570,max:690},{x:1100,y:ground-26,v:1.5,min:1080,max:1190},{x:1700,y:ground-26,v:1.3,min:1660,max:1740}];
+const portal={x:2280,y:ground-70};
+function reset(){p.x=55;p.y=300;p.vx=p.vy=0}
+function update(){if(won||dead)return;
+p.vx=(keys.right?3.4:0)-(keys.left?3.4:0);p.x=Math.max(0,Math.min(world-p.w,p.x+p.vx));p.vy+=.48;p.y+=p.vy;p.on=false;
+for(const a of platforms){if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y&&p.y+p.h-p.vy<=a.y&&p.vy>=0){p.y=a.y-p.h;p.vy=0;p.on=true}}
+if(p.y>520){lives--;reset()}
+if(keys.jump&&p.on){p.vy=-10.5;p.on=false;keys.jump=false}
+for(const g of gems)if(!g.got&&Math.hypot(p.x+14-g.x,p.y+18-g.y)<27){g.got=true;stars++;hud('stars','Estrelas: '+stars+'/8')}
+for(const f of foes){f.x+=f.v;if(f.x<f.min||f.x>f.max)f.v*=-1;if(p.x<f.x+25&&p.x+p.w>f.x&&p.y<f.y+26&&p.y+p.h>f.y){lives--;reset()}}
+if(lives<=0)dead=true;if(stars===8&&p.x>portal.x-15)won=true;
+cam=Math.max(0,Math.min(world-800,p.x-300));hud('lives','Vidas: '+lives);
+}
+function draw(){x.clearRect(0,0,800,450);x.save();x.translate(-cam,0);
+let sky=x.createLinearGradient(0,0,0,450);sky.addColorStop(0,'#72ccef');sky.addColorStop(1,'#d6f6ff');x.fillStyle=sky;x.fillRect(cam,0,800,450);
+for(let i=0;i<18;i++){let xx=i*160;x.fillStyle='#ffffff88';x.beginPath();x.arc(xx+40,80+(i%3)*25,22,0,7);x.arc(xx+65,75+(i%3)*25,28,0,7);x.arc(xx+92,82+(i%3)*25,20,0,7);x.fill()}
+x.fillStyle='#36a66a';x.fillRect(0,ground,world,60);x.fillStyle='#238653';for(let i=0;i<world;i+=35)x.fillRect(i,ground,18,7);
+for(const a of platforms){x.fillStyle='#a66b3d';x.fillRect(a.x,a.y,a.w,a.h);x.fillStyle='#42bd70';x.fillRect(a.x,a.y,a.w,6)}
+for(const g of gems)if(!g.got){x.fillStyle='#ffdf42';x.beginPath();x.moveTo(g.x,g.y-13);x.lineTo(g.x+10,g.y);x.lineTo(g.x,g.y+13);x.lineTo(g.x-10,g.y);x.fill();x.fillStyle='#fff4a8';x.fillRect(g.x-2,g.y-8,4,8)}
+for(const f of foes){x.fillStyle='#e75d68';x.fillRect(f.x,f.y,26,26);x.fillStyle='white';x.fillRect(f.x+5,f.y+6,5,6);x.fillRect(f.x+16,f.y+6,5,6)}
+x.fillStyle=stars===8?'#fff06a':'#777';x.fillRect(portal.x,portal.y,42,70);x.strokeStyle='#fff';x.lineWidth=4;x.strokeRect(portal.x,portal.y,42,70);
+x.fillStyle='#234';x.fillRect(p.x,p.y,p.w,p.h);x.fillStyle='#fff';x.fillRect(p.x+17,p.y+8,5,5);x.fillStyle='#f5b64b';x.fillRect(p.x+5,p.y+28,18,10);
+x.restore();
+if(won||dead){x.fillStyle='#101b3bcc';x.fillRect(0,0,800,450);x.textAlign='center';x.fillStyle='#fff';x.font='bold 38px system-ui';x.fillText(won?'VOCÊ SALVOU A ILHA! ⭐':'FIM DE JOGO',400,205);x.font='20px system-ui';x.fillText('Toque na tela ou pressione Enter para jogar de novo',400,250)}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(won||dead){if(e.key==='Enter')location.reload();return}keys.left=e.key==='ArrowLeft'||e.key.toLowerCase()==='a'?true:keys.left;keys.right=e.key==='ArrowRight'||e.key.toLowerCase()==='d'?true:keys.right;if(e.key===' '||e.key==='ArrowUp')keys.jump=true});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false});
+for(const [id,k] of [['left','left'],['right','right'],['jump','jump']]){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>keys[k]=false)}
+c.addEventListener('pointerdown',()=>{if(won||dead)location.reload()});
+</script></body></html>
